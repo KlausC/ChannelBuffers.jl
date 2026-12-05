@@ -252,3 +252,13 @@ end
     close(cio)
     @test readbytes!(cio, b, 10) == 0
 end
+
+using Tar
+@testset "issue 19" begin
+    src = mktempdir(); write(joinpath(src, "a.txt"), "hello")
+    tarball = Tar.create(src, tempname() * ".tar")
+    run(`gzip $tarball`)
+    dst = mktempdir()
+    tc = run(pipeline(tarball * ".gz", gunzip(), tarx(dst)))
+    @test tc isa ChannelBuffers.TaskChain
+end
