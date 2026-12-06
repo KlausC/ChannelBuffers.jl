@@ -258,7 +258,7 @@ function unsafe_read(cio::ChannelIO{R}, pp::Ptr{UInt8}, nn::UInt)
     nr < nn && throw(EOFError())
     nothing
 end
-function _unsafe_read(cio::ChannelIO{R}, pp::Ptr{UInt8}, nn::UInt)
+function _unsafe_read(cio::ChannelIO{R}, pp::Ptr{UInt8}, nn::Integer)
     p = pp
     n = Int(nn)
     while n > 0 && !eof(cio)
