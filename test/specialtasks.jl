@@ -17,6 +17,10 @@ function testreadtar(fn)
     end
 end
 
+# On windows, the text files contain \r\n as line terminators, not \n.
+# The test tar-archives have been produced on Linux.
+normalize(u::Vector{UInt8}) = filter!(!isequal(0x0d), u)
+
 @testset "tarxO: read gnu and posix" begin
     osp = testreadtar("testposix.tar")
     osg = testreadtar("testgnu.tar")
@@ -24,5 +28,5 @@ end
     osc = open(pipeline(tarc(dpath()), tarxO())) do tl
         read(tl)
     end
-    @test osc == osp
+    @test normalize(osc) == osp
 end
