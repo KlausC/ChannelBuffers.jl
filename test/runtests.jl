@@ -8,7 +8,7 @@ if VERSION < v"1.5"
     peek = Base.peek
 end
 
-const DDIR = abspath(dirname(@__FILE__),"..", "data", "test")
+const DDIR = abspath(dirname(@__DIR__), "data", "test")
 const TDIR = mktempdir(cleanup=false)
 
 dpath(x...) = joinpath(DDIR, x...)
@@ -25,6 +25,7 @@ println("JULIA_NUM_THREADS=$(Threads.nthreads())")
     @testset "ChannelIO" begin include("channelio.jl") end
     @testset "pipelines" begin include("pipelines.jl") end
     @testset "tasks    " begin include("tasks.jl") end
+    @testset "specialtasks" begin include("specialtasks.jl") end
 end
 
 nothing

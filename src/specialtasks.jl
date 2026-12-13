@@ -109,17 +109,26 @@ end
 
 const TARHDR = 512
 function _tarxO(in::IO, out::IO)
-    sz = 0
-    while !eof(in)
+    sz = 0 # number of bytes left for current file content
+    pax = false # PAX header files are skipped
+    eoacount = 0 # end of archive defined by 2 zero blocks
+    while !eof(in) && eoacount < 2
         b = read(in, TARHDR)
         if sz <= 0
-            sz = parse(Int, String(b[125:135]), base=8)
-            String(b[258:263]) != "ustar\0" && throw(Error("no tar file"))
+            if all(iszero, b)
+                eoacount += 1
+            else
+                magic = String(b[258:263])
+                magic ∈ ( "ustar\0", "ustar ") || throw(ErrorException("no tar file"))
+                sz = parse(Int, String(b[125:135]), base=8)
+                pax = Char(b[157]) ∈ "xg"
+            end
         else
             rest = min(TARHDR, sz)
-            write(out, b[1:rest])
+            pax || write(out, b[1:rest])
             sz -= rest
         end
     end
+    flush(out)
 end
 tarxO() = closure(_tarxO)
