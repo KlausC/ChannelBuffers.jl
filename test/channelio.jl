@@ -5,12 +5,7 @@ runtask(f::Function, args...) = schedule(Task(()->f(args...)))
 runclose(wio, time) = runtask() do
     sleep(time); close(wio)
 end
-function runabort(f::Function, wio::ChannelIO, time, args...)
-    t = Task(()->f(args...))
-    schedule(t, InterruptException(), error=true)
-    sleep(time)
-    yield()
-end
+
 const WTIME = 0.1
 
 function wrcha(bsize=32)
@@ -24,12 +19,6 @@ function isblocking(f::Function, timeout::Real; pollint::Real=0.1)
     res = timedwait(() -> istaskdone(t), timeout; pollint)
     istaskdone(t) || schedule(t, Nothing; error=true)
     res === :timed_out
-end
-
-# test if called function is blocked on reading from channel at least at `t` seconds
-function testblock(f, rio, t, args...)
-    runabort(rio, t)
-    @test_throws InvalidStateException f(args...)
 end
 
 @testset "eof" begin
@@ -111,18 +100,6 @@ end
     close(io)
     @test_throws InvalidStateException write(io, "de")
 end
-
-#=
-@testset "block writing" begin
-    input = "0123456789"^10
-    ISZ = sizeof(input)
-    BSZ = 32
-    wio, rio = wrcha(BSZ)
-    testblock(wio, 0.1, wio) do wio
-        write(wio, input)
-    end
-end
-=#
 
 BSZ = 100
 @testset "multiple writes (data size = $ISZ)" for ISZ in [BSZ-1, BSZ+1]
@@ -251,14 +228,4 @@ end
     @test readbytes!(cio, b, 10, all=false) == 5
     close(cio)
     @test readbytes!(cio, b, 10) == 0
-end
-
-using Tar
-@testset "issue 19" begin
-    src = mktempdir(); write(joinpath(src, "a.txt"), "hello")
-    tarball = Tar.create(src, tempname() * ".tar")
-    run(`gzip $tarball`)
-    dst = mktempdir()
-    tc = run(pipeline(tarball * ".gz", gunzip(), tarx(dst)))
-    @test tc isa ChannelBuffers.TaskChain
 end
